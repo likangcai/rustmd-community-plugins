@@ -43,6 +43,27 @@ https://github.com/likangcai/rustmd-community-plugins/releases/download/index/in
 - 资产命名：`<id>-vX.Y.Z-<os>-<arch>.zip`（扁平命名，与宿主 `download_url_candidates` 契约一致）
 - 推送 tag `index` 或 `plugins` 触发全量 index.json 发布
 
+## 打包命令速查
+
+```bash
+# 本地验证（改代码后必跑）
+npm install                        # 首次或依赖变更后
+node pack.mjs                      # 构建全部插件 + 打包三平台当前平台资产 + 生成 index.json
+node pack.mjs --skip-build         # 跳过 cargo build，仅重打包（调 manifest 后快速验证）
+
+# 单插件构建调试
+cd plugins/<id> && cargo build --release
+
+# 测试（插件内如有单测）
+cd plugins/<id> && cargo test
+
+# 发布（维护者）
+git tag plugins && git push origin plugins    # 触发三平台 CI 并发布插件资产
+git tag index && git push origin index        # 触发 index.json 发布（宿主社区源地址）
+```
+
+CI（`.github/workflows/plugins.yml`）三平台矩阵构建：手动触发仅产出 artifacts 验证；推送 tag 后自动发布到 Releases（`plugins` 标签 = 插件 zip，`index` 标签 = index.json）。
+
 ## 相关文档
 
 - [插件契约（主仓库）](https://github.com/likangcai/rustmd/blob/master/docs/PLUGIN_PROTOCOL.md)
