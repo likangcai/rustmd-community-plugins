@@ -1,0 +1,12 @@
+[package]
+name = "hello_community"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "rustmd 社区插件最小示例"
+
+[dependencies]
+
+[profile.release]
+strip = true
+lto = true

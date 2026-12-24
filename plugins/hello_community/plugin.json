@@ -1,0 +1,7 @@
+{
+  "protocolVersion": 2,
+  "entry": "hello_community.exe",
+  "capabilities": ["hello_community"],
+  "timeoutSecs": 60,
+  "description": "rustmd 社区插件最小示例：输入文本生成一行摘要"
+}
