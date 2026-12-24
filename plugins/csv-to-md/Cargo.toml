@@ -1,0 +1,12 @@
+[package]
+name = "csv-to-md"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "CSV 表格转 Markdown 表格社区插件"
+
+[dependencies]
+
+[profile.release]
+strip = true
+lto = true

@@ -1,0 +1,7 @@
+{
+  "protocolVersion": 2,
+  "entry": "csv-to-md.exe",
+  "capabilities": ["csv_to_md"],
+  "timeoutSecs": 60,
+  "description": "CSV 表格转 Markdown 表格社区插件"
+}
