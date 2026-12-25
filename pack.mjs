@@ -22,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(root, 'dist');
 const skipBuild = process.argv.includes('--skip-build');
+const syncOnly = process.argv.includes('--sync-offline');
 const API_VERSION = 1;
 const PLUGIN_LIMIT = 200;
 
@@ -35,6 +36,17 @@ const isWindows = osTag === 'windows';
 // 宿主侧引用的资产发布地址（GitHub 为准，Gitee 镜像同名）
 const GITHUB_ASSET_BASE = 'https://github.com/likangcai/rustmd-community-plugins/releases/download/plugins';
 const INDEX_ASSET_URL = 'https://github.com/likangcai/rustmd-community-plugins/releases/download/index/index.json';
+
+// 离线包目录：按平台存放 zip（人工下载用，Gitee 镜像同名结构可直接下载）；
+// 宿主社区源仍走 Releases 的 index.json，两者互不影响
+const OFFLINE_DIR = path.join(root, 'offline_package');
+const REPO_RAW_BASE = 'https://github.com/likangcai/rustmd-community-plugins/raw/main';
+
+// CI 独立模式：dist/ 由 artifacts 下载填充，仅同步到 offline_package/ 后退出
+if (syncOnly) {
+  syncOfflinePackage();
+  process.exit(0);
+}
 
 function discoverPlugins() {
   const dir = path.join(root, 'plugins');
@@ -55,6 +67,18 @@ function discoverPlugins() {
 
 function sha256Of(file) {
   return createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+}
+
+// 同步 dist/*.zip 到 offline_package/<平台>/（人工下载用，Gitee 镜像同名结构可直接下载）
+function syncOfflinePackage() {
+  const zips = fs.readdirSync(dist).filter((f) => f.endsWith('.zip'));
+  for (const zip of zips) {
+    const platform = zip.includes('windows') ? 'windows' : zip.includes('mac') ? 'mac' : 'linux';
+    const dir = path.join(OFFLINE_DIR, platform);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.copyFileSync(path.join(dist, zip), path.join(dir, zip));
+  }
+  console.log(`离线包已同步: offline_package/（${zips.length} 个 zip）`);
 }
 
 function zipSync(files, zipPath) {
@@ -168,3 +192,4 @@ fs.writeFileSync(indexPath, JSON.stringify(index, null, 2));
 console.log(`\nindex.json 已生成：${indexPath}`);
 console.log(`宿主源地址（发布后）：${INDEX_ASSET_URL}`);
 console.log('发布步骤：将 dist/*.zip 上传至 Releases 的 `plugins` 标签，dist/index.json 上传至 `index` 标签。');
+syncOfflinePackage();
