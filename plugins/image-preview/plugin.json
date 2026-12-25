@@ -1,0 +1,7 @@
+{
+  "protocolVersion": 2,
+  "entry": "image-preview.exe",
+  "capabilities": ["preview:image"],
+  "timeoutSecs": 60,
+  "description": "图片只读预览"
+}
