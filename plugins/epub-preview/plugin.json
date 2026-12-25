@@ -1,0 +1,7 @@
+{
+  "protocolVersion": 2,
+  "entry": "epub-preview.exe",
+  "capabilities": ["preview:epub"],
+  "timeoutSecs": 120,
+  "description": "EPUB 电子书只读预览"
+}

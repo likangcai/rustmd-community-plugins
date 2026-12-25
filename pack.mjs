@@ -126,6 +126,7 @@ for (const { dir, catalog } of discovered) {
     signature: null,
     license: catalog.license,
     source: 'rustmd-community-plugins',
+    preview: catalog.preview ?? null,
   };
   const descriptor = {
     protocolVersion: 2,
