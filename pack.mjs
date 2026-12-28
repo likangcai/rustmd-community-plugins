@@ -27,11 +27,15 @@ const API_VERSION = 1;
 const PLUGIN_LIMIT = 200;
 
 // 平台架构标签（os-arch），如 windows-x86_64
-const osTag = { win32: 'windows', darwin: 'macos', linux: 'linux' }[process.platform] ?? process.platform;
-const archTag = { x64: 'x86_64', arm64: 'aarch64' }[process.arch] ?? process.arch;
-const platformTag = `${osTag}-${archTag}`;
-const exeExt = osTag === 'windows' ? '.exe' : '';
-const isWindows = osTag === 'windows';
+// 平台架构标签：win/mac/linux + x64/arm64（与主程序 release.yml 资产命名规则一致）
+const osTag = { win32: 'win', darwin: 'mac', linux: 'linux' }[process.platform] ?? process.platform;
+// catalog.platforms 使用完整平台名（windows/macos/linux），用于平台匹配
+const osFull = { win32: 'windows', darwin: 'macos', linux: 'linux' }[process.platform] ?? process.platform;
+const archTag = process.env.ARCH_TAG ?? ({ x64: 'x64', arm64: 'arm64' }[process.arch] ?? 'x64');
+const exeExt = osTag === 'win' ? '.exe' : '';
+// 交叉编译目标（如 aarch64-apple-darwin）：设置后 cargo 与产物路径按 target 三元组展开
+const rustTarget = process.env.RUST_TARGET ?? '';
+const isWindows = osTag === 'win';
 
 // 宿主侧引用的资产发布地址（GitHub 为准，Gitee 镜像同名）
 const GITHUB_ASSET_BASE = 'https://github.com/likangcai/rustmd-community-plugins/releases/download/plugins';
@@ -73,7 +77,7 @@ function sha256Of(file) {
 function syncOfflinePackage() {
   const zips = fs.readdirSync(dist).filter((f) => f.endsWith('.zip'));
   for (const zip of zips) {
-    const platform = zip.includes('windows') ? 'windows' : zip.includes('mac') ? 'mac' : 'linux';
+    const platform = zip.includes('_mac_') ? 'mac' : zip.includes('_linux_') ? 'linux' : 'win';
     const dir = path.join(OFFLINE_DIR, platform);
     fs.mkdirSync(dir, { recursive: true });
     fs.copyFileSync(path.join(dist, zip), path.join(dir, zip));
@@ -118,23 +122,25 @@ for (const { dir, catalog } of discovered) {
     process.exit(1);
   }
   ids.add(id);
-  if (!catalog.platforms.includes(osTag)) {
-    console.log(`\n=== 跳过 ${id}（不支持 ${osTag}）===`);
+  if (!catalog.platforms.includes(osFull)) {
+    console.log(`\n=== 跳过 ${id}（不支持 ${osFull}）===`);
     continue;
   }
 
   console.log(`\n=== 构建 ${id} v${catalog.version} ===`);
   if (!skipBuild) {
-    execSync('cargo build --release', { cwd: dir, stdio: 'inherit' });
+    execSync(`cargo build --release${rustTarget ? ` --target ${rustTarget}` : ''}`, { cwd: dir, stdio: 'inherit' });
   }
-  const binPath = path.join(dir, 'target', 'release', `${catalog.bin}${exeExt}`);
+  const binPath = rustTarget
+    ? path.join(dir, 'target', rustTarget, 'release', `${catalog.bin}${exeExt}`)
+    : path.join(dir, 'target', 'release', `${catalog.bin}${exeExt}`);
   if (!fs.existsSync(binPath)) {
     console.error(`缺少产物: ${binPath}`);
     process.exit(1);
   }
 
   const binSize = fs.statSync(binPath).size;
-  const assetName = `${id}-v${catalog.version}-${platformTag}-${id}.zip`;
+  const assetName = `rustmd_${osTag}_${catalog.version}_${archTag}_${id}.zip`;
   const manifest = {
     id,
     name: catalog.name,
