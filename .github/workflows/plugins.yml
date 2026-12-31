@@ -114,8 +114,11 @@ jobs:
 
       - name: Commit offline packages
         run: |
+          # tag 触发时 checkout 默认进入 detached HEAD；先落到 master 分支再提交推送
+          git branch -f master HEAD
+          git checkout master
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add offline_package
           git diff --cached --quiet || git commit -m "ci: 同步离线包（${{ github.ref_name }}）"
-          git push
+          git push origin master
